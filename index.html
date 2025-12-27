@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Архив Изгнанника (PoE Stats)</title>
+    <!-- Подключаем шрифт Cormorant SC (поддерживает кириллицу и выглядит "готично") -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@400;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --poe-bg: #0b0b0b;
+            --poe-panel: #0f0f0f;
+            --poe-border: #524836;
+            --poe-text-normal: #7f7f7f;
+            --poe-text-header: #dfcf99;
+            --poe-unique: #af6025;
+            --poe-rare: #ffff77;
+            --poe-magic: #8888ff;
+            --poe-gem: #1ba29b;
+            --poe-currency: #aa9e82;
+            --poe-fire: #960000;
+            --poe-corrupted: #d20000;
+            --poe-purple: #a020f0; 
+        }
+
+        body {
+            font-family: 'Cormorant SC', serif; /* Готический шрифт с поддержкой RU */
+            background-color: var(--poe-bg);
+            background-image: radial-gradient(circle at center, #1a1a1a 0%, #000000 100%);
+            color: var(--poe-text-normal);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* Основной контейнер - "Древняя плита" */
+        .ancient-slab {
+            background-color: rgba(10, 10, 10, 0.95);
+            border: 2px solid var(--poe-border);
+            border-top-color: #7c6e50;
+            border-bottom-color: #2b251a;
+            padding: 40px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8), inset 0 0 50px rgba(0,0,0,0.5);
+            text-align: center;
+            max-width: 1200px;
+            width: 100%;
+            position: relative;
+        }
+
+        .ancient-slab::before {
+            content: "";
+            position: absolute;
+            top: 4px; left: 4px; right: 4px; bottom: 4px;
+            border: 1px solid #2a2a2a;
+            pointer-events: none;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 42px; /* Чуть крупнее для Cormorant */
+            color: var(--poe-text-header);
+            text-shadow: 0 2px 5px rgba(0,0,0,1);
+            letter-spacing: 1px;
+            border-bottom: 1px solid transparent;
+            border-image: linear-gradient(to right, transparent, var(--poe-border), transparent) 1;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        p {
+            font-family: 'Roboto', sans-serif;
+            color: #a38d6d;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+        
+        /* Лорная записка */
+        .lore-note {
+            background: rgba(40, 30, 10, 0.3);
+            border: 1px solid #4a3a2a;
+            color: #a38d6d;
+            padding: 20px;
+            font-family: 'Roboto', sans-serif;
+            font-style: italic;
+            margin-bottom: 30px;
+            display: inline-block;
+            max-width: 700px;
+            line-height: 1.6;
+        }
+        .lore-note a {
+            color: var(--poe-text-header);
+            text-decoration: none;
+            border-bottom: 1px dashed var(--poe-text-header);
+            transition: 0.3s;
+            font-weight: bold;
+        }
+        .lore-note a:hover {
+            color: var(--poe-unique);
+            border-color: var(--poe-unique);
+        }
+
+        /* Кнопка */
+        .upload-btn-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            margin-bottom: 30px;
+        }
+        
+        .btn {
+            background: linear-gradient(to bottom, #2b2b2b, #121212);
+            border: 1px solid var(--poe-border);
+            color: var(--poe-text-header);
+            padding: 15px 40px;
+            font-family: 'Cormorant SC', serif;
+            font-size: 22px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+            transition: 0.2s ease-in-out;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn:hover {
+            background: linear-gradient(to bottom, #3d3525, #1f1a12);
+            border-color: #968661;
+            color: #fff;
+            text-shadow: 0 0 5px #eabe58;
+        }
+
+        .upload-btn-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        /* СЕТКА */
+        .results-grid {
+            display: none;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+            padding-top: 20px;
+            background-image: linear-gradient(to right, transparent, var(--poe-border), transparent);
+            background-size: 100% 1px;
+            background-repeat: no-repeat;
+            background-position: top;
+        }
+        
+        .results-grid.visible { display: grid; }
+
+        /* Ячейка статистики */
+        .stat-socket {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #333;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 110px;
+            position: relative;
+            transition: 0.3s;
+        }
+        
+        .stat-socket:hover {
+            background: rgba(20, 20, 20, 0.8);
+            border-color: #555;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+
+        /* Рамки редкости */
+        .socket-unique { border-top: 2px solid var(--poe-unique); }
+        .socket-rare { border-top: 2px solid var(--poe-rare); }
+        .socket-magic { border-top: 2px solid var(--poe-magic); }
+        .socket-currency { border-top: 2px solid var(--poe-currency); }
+        .socket-corrupted { border-top: 2px solid var(--poe-corrupted); }
+
+        .big-number {
+            font-family: 'Cormorant SC', serif;
+            font-size: 38px;
+            font-weight: 700;
+            line-height: 1.1;
+            margin: 5px 0;
+            word-wrap: break-word; 
+            text-shadow: 0 2px 4px #000;
+        }
+        
+        /* Цвета текста */
+        .c-rub { color: var(--poe-unique); text-shadow: 0 0 5px rgba(175, 96, 37, 0.5); }
+        .c-coins { color: #d07e2c; } 
+        .c-paid { color: var(--poe-magic); text-shadow: 0 0 5px rgba(136, 136, 255, 0.3); } 
+        .c-twitch { color: var(--poe-purple); } 
+        .c-achieve { color: #e05050; } 
+        .c-free { color: var(--poe-text-normal); } 
+        .c-green { color: #50e050; } 
+        .c-teal { color: var(--poe-gem); } 
+        .c-red { color: var(--poe-corrupted); font-weight: bold; } 
+        .c-league { color: var(--poe-rare); text-shadow: 0 0 3px rgba(255,255,119,0.3); } 
+
+        .label {
+            font-family: 'Cormorant SC', serif;
+            font-size: 18px;
+            color: var(--poe-text-header);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 8px;
+            font-weight: 700;
+        }
+        
+        .sub-label {
+            font-family: 'Roboto', sans-serif;
+            font-size: 13px;
+            color: #666;
+            font-style: italic;
+            margin-top: 4px;
+            display: none;
+        }
+
+        .error {
+            color: var(--poe-corrupted);
+            border: 1px solid var(--poe-corrupted);
+            background: rgba(50, 0, 0, 0.3);
+            padding: 15px;
+            margin-top: 20px;
+            display: none;
+            font-family: 'Roboto', sans-serif;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="ancient-slab">
+    <h1>Архив Изгнанника</h1>
+    
+    <div class="lore-note">
+        "Изгнанник, истина сокрыта в архивах Grinding Gear Games. <br>
+        Запроси свои данные <a href="https://ru.pathofexile.com/my-account/export" target="_blank">здесь</a>, дождись email (несколько часов) и загрузи его сюда"
+        <br>
+        <span style="font-size: 12px; opacity: 0.7; display:block; margin-top:8px;">(Обработка происходит только в браузере, данные не отправляются на сервер)</span>
+    </div>
+
+    <div class="upload-btn-wrapper">
+        <button class="btn">Загрузить (.html)</button>
+        <input type="file" id="fileInput" accept=".html">
+    </div>
+
+    <div id="error-msg" class="error"></div>
+
+    <div id="result-area" class="results-grid">
+        
+        <!-- 1. Деньги (Unique) -->
+        <div class="stat-socket socket-unique">
+            <div class="big-number c-rub" id="val-rub">0</div>
+            <div class="label">Потрачено Рублей</div>
+            <div class="sub-label">Реальная валюта</div>
+        </div>
+
+        <!-- 2. Монеты (Currency) -->
+        <div class="stat-socket socket-currency">
+            <div class="big-number c-coins" id="val-coins">0</div>
+            <div class="label">Потрачено Монет</div>
+            <div class="sub-label">Очки магазина</div>
+        </div>
+
+        <!-- 3. Куплено MTX (Magic) -->
+        <div class="stat-socket socket-magic">
+            <div class="big-number c-paid" id="val-paid-items">0</div>
+            <div class="label">Куплено MTX</div>
+            <div class="sub-label">Микротранзакции</div>
+        </div>
+
+        <!-- 4. Приватные лиги (Rare) -->
+        <div class="stat-socket socket-rare">
+            <div class="big-number c-league" id="val-leagues">0</div>
+            <div class="label">Приватные Лиги</div>
+            <div class="sub-label">Участие</div>
+        </div>
+
+        <!-- 5. Twitch Drops (Purple) -->
+        <div class="stat-socket" style="border-top: 2px solid var(--poe-purple);">
+            <div class="big-number c-twitch" id="val-twitch">0</div>
+            <div class="label">Twitch Drops</div>
+            <div class="sub-label">Внешний источник</div>
+        </div>
+
+        <!-- 6. Ачивки (Challenge Red) -->
+        <div class="stat-socket" style="border-top: 2px solid #e05050;">
+            <div class="big-number c-achieve" id="val-achievements">0</div>
+            <div class="label">Награды Лиг</div>
+            <div class="sub-label">Испытания и ачивки</div>
+        </div>
+
+        <!-- 7. Бесплатные (Normal) -->
+        <div class="stat-socket" style="border-top: 2px solid var(--poe-text-normal);">
+            <div class="big-number c-free" id="val-free-items">0</div>
+            <div class="label">Бесплатные MTX</div>
+            <div class="sub-label">Ивенты и промо</div>
+        </div>
+
+        <!-- 8. Подарки (Green) -->
+        <div class="stat-socket" style="border-top: 2px solid #50e050;">
+            <div class="big-number c-green" id="val-presents">0</div>
+            <div class="label">Подарки</div>
+            <div class="sub-label">Загадочные коробки</div>
+        </div>
+
+        <!-- 9. Имена (Gem Teal) -->
+        <div class="stat-socket socket-gem" style="border-top: 2px solid var(--poe-gem);">
+            <div class="big-number c-teal" id="val-names">0</div>
+            <div class="label">Смены Имени</div>
+            <div class="sub-label">История ников</div>
+        </div>
+
+        <!-- 10. Репорты (Corrupted) -->
+        <div class="stat-socket socket-corrupted">
+            <div class="big-number c-red" id="val-reports">0</div>
+            <div class="label">Жалоб отправил</div>
+            <div class="sub-label">Оскверненные взаимодействия</div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.getElementById('fileInput').addEventListener('change', function(evt) {
+        const file = evt.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            processHTML(e.target.result);
+        };
+        reader.readAsText(file);
+    });
+
+    function processHTML(htmlString) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlString, 'text/html');
+        
+        let stats = {
+            rubles: 0.0,
+            coins: 0,
+            paidItemsCount: 0,
+            freeItemsCount: 0,
+            twitchDrops: 0,
+            achievements: 0,
+            presents: 0,
+            renames: 0,
+            reports: 0,
+            leagues: 0
+        };
+        
+        let anyDataFound = false;
+
+        // 1. Поиск по таблицам
+        const tables = doc.querySelectorAll('table');
+        for (let table of tables) {
+            const headers = Array.from(table.querySelectorAll('th')).map(th => th.textContent.trim());
+
+            if (headers.includes('Old name') && headers.includes('New name')) {
+                stats.renames = table.querySelectorAll('tbody tr').length;
+                anyDataFound = true;
+            }
+            if (headers.includes('Type') && headers.includes('Date Received')) {
+                stats.reports = table.querySelectorAll('tbody tr').length;
+                anyDataFound = true;
+            }
+        }
+
+        // 2. Поиск по заголовкам H4
+        const headersH4 = doc.querySelectorAll('h4');
+        for (let h4 of headersH4) {
+            const title = h4.textContent.trim();
+            const table = findNextTable(h4);
+            if (!table) continue;
+
+            if (title === 'Presents') {
+                stats.presents = table.querySelectorAll('tbody tr').length;
+                anyDataFound = true;
+            }
+            if (title === 'Payment Transactions') {
+                stats.rubles = calculateRubles(table);
+                anyDataFound = true;
+            }
+            if (title === 'Custom Leagues') {
+                stats.leagues = table.querySelectorAll('tbody tr').length;
+                anyDataFound = true;
+            }
+            if (title === 'MTX Transactions') {
+                const mtxStats = calculateMTX(table);
+                stats.coins = mtxStats.coins;
+                stats.paidItemsCount = mtxStats.paid;
+                stats.freeItemsCount = mtxStats.free;
+                stats.twitchDrops = mtxStats.twitch;
+                stats.achievements = mtxStats.achievements;
+                anyDataFound = true;
+            }
+        }
+
+        const errorDiv = document.getElementById('error-msg');
+        const resultArea = document.getElementById('result-area');
+
+        if (!anyDataFound) {
+            errorDiv.textContent = "Файл осквернен: данные не найдены.";
+            errorDiv.style.display = 'block';
+            resultArea.classList.remove('visible');
+            return;
+        }
+
+        errorDiv.style.display = 'none';
+
+        // Вывод
+        setVal('val-rub', stats.rubles);
+        setVal('val-coins', stats.coins);
+        setVal('val-paid-items', stats.paidItemsCount);
+        setVal('val-twitch', stats.twitchDrops);
+        setVal('val-achievements', stats.achievements);
+        setVal('val-free-items', stats.freeItemsCount);
+        setVal('val-presents', stats.presents);
+        setVal('val-names', stats.renames);
+        setVal('val-reports', stats.reports);
+        setVal('val-leagues', stats.leagues);
+        
+        resultArea.classList.add('visible');
+    }
+
+    function setVal(id, value) {
+        const el = document.getElementById(id);
+        
+        let displayValue;
+        if (value >= 10000) {
+            displayValue = new Intl.NumberFormat('ru-RU', { 
+                notation: "compact", 
+                compactDisplay: "short",
+                maximumFractionDigits: 1 
+            }).format(value);
+        } else {
+            displayValue = value.toLocaleString('ru-RU');
+        }
+
+        el.textContent = displayValue;
+        el.title = value.toLocaleString('ru-RU'); 
+    }
+
+    function calculateMTX(table) {
+        let res = { coins: 0, paid: 0, free: 0, twitch: 0, achievements: 0 };
+        
+        const headers = Array.from(table.querySelectorAll('th')).map(th => th.textContent.trim());
+        const idxStatus = headers.indexOf('Status');
+        const idxCost = headers.indexOf('Cost');
+        const idxSource = headers.indexOf('External Source');
+
+        if (idxStatus < 0 || idxCost < 0) return res;
+
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length < 2) return;
+
+            const status = cells[idxStatus] ? cells[idxStatus].textContent.trim() : '';
+            const costText = cells[idxCost] ? cells[idxCost].textContent.trim() : '0';
+            const cost = parseInt(costText) || 0;
+            const source = (idxSource > -1 && cells[idxSource]) ? cells[idxSource].textContent.trim() : '';
+
+            if (status === 'success') {
+                if (source === 'transform') return; 
+                if (source === 'twitch_drop') res.twitch++;
+                else if (source === 'poe:backend') res.achievements++;
+                else if (cost > 0) {
+                    res.paid++;
+                    res.coins += cost;
+                }
+                else res.free++;
+            }
+        });
+        return res;
+    }
+
+    function findNextTable(element) {
+        let nextEl = element.nextElementSibling;
+        while (nextEl) {
+            if (nextEl.tagName === 'TABLE') return nextEl;
+            nextEl = nextEl.nextElementSibling;
+        }
+        return null;
+    }
+
+    function calculateRubles(table) {
+        let sum = 0;
+        const headers = Array.from(table.querySelectorAll('th')).map(th => th.textContent.trim());
+        
+        const idxStatus = headers.indexOf('Status');
+        const idxCurrency = headers.indexOf('Currency');
+        const idxAmount = headers.indexOf('Amount');
+        const idxConv = headers.indexOf('Currency Conversion');
+
+        if (idxStatus < 0 || idxCurrency < 0 || idxAmount < 0 || idxConv < 0) return 0;
+
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length < headers.length) return;
+
+            const status = cells[idxStatus].textContent.trim();
+            const currency = cells[idxCurrency].textContent.trim();
+            
+            if (currency === 'RUB' && status === 'complete') {
+                const amount = parseFloat(cells[idxAmount].textContent.trim());
+                const conversion = parseFloat(cells[idxConv].textContent.trim());
+                if (!isNaN(amount) && !isNaN(conversion)) sum += (amount * 0.01);
+            }
+        });
+        return sum;
+    }
+</script>
+
+</body>
+</html>
